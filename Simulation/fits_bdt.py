@@ -155,7 +155,7 @@ for cut, name in zip([0.98, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50], ["98", "95","90
     hists(df_data, "Omegac_M", "[MeV/$c^2$]", cut, out_dir, name)
 
 print("hists ausgeführt")
-#hists(df_data, "Omegac_M", "[MeV/$c^2$]", 0.7, out_dir, "70")
+hists(df_data, "Omegac_M", "[MeV/$c^2$]", 0.7, out_dir, "70")
 
 
 #----------------- fits verschiedener bdt cuts ---------------------------------------
@@ -234,31 +234,36 @@ for cut in bdt_cuts:
     fom_errs.append(fom_err)
     print(f" N_sig: {nsig_val:.1f}, N_bkg: {nbkg_val:.1f}, FOM: {fom:.2f} ± {fom_err:.2f}")
 
-    xframe = x_mass.frame(R.RooFit.Title(f"Fit Result for BDT > {cut:.2f}"), R.RooFit.Bins(50))
-    RDS_data.plotOn(xframe, R.RooFit.Name("Data"))
-    model.plotOn(xframe, R.RooFit.LineColor(R.kRed), R.RooFit.Name("PDF"))
-    model.plotOn(xframe, R.RooFit.Components("cb_model"), R.RooFit.LineColor(R.kBlue), R.RooFit.LineStyle(R.kDashed))
-    model.plotOn(xframe, R.RooFit.Components("bkg"), R.RooFit.LineColor(R.kOrange), R.RooFit.LineStyle(R.kDashed))
-    model.paramOn(xframe,R.RooFit.Parameters(R.RooArgSet(mean, sigma, nsig, nbkg)),
-    R.RooFit.Format("NEU", R.RooFit.AutoPrecision(2)),R.RooFit.Layout(0.60, 0.92, 0.88),R.RooFit.ShowConstants(True))
 
+    xframe = x_mass.frame(R.RooFit.Title(f"Fit Result for BDT > {cut:.2f}"), R.RooFit.Bins(50))
+
+    RDS.plotOn(xframe, R.RooFit.Name("Data"))
+    model.plotOn(xframe, R.RooFit.LineColor(R.kRed), R.RooFit.Name("PDF"))
+    model.plotOn(xframe, R.RooFit.Components("Gaussian"), R.RooFit.LineColor(R.kBlue), R.RooFit.LineStyle(R.kDashed), R.RooFit.Name("signal"))
+    model.plotOn(xframe, R.RooFit.Components("bkg"), R.RooFit.LineColor(R.kOrange), R.RooFit.LineStyle(R.kDashed), R.RooFit.Name("Background"))
+
+    model.paramOn(xframe,R.RooFit.Parameters(R.RooArgSet(mean, sigma, nsig, nbkg)),
+        R.RooFit.Format("NEU", R.RooFit.AutoPrecision(2)),R.RooFit.Layout(0.60, 0.92, 0.88),R.RooFit.ShowConstants(True))
 
     xframe.GetXaxis().SetTitle(xlabel_root)
     bin_width = (mass_max - mass_min) / 50
     xframe.GetYaxis().SetTitle(f"Candidates / ({bin_width:.2f} MeV/#it{{c}}^{{2}})")
 
     c = R.TCanvas(f"fit_canvas_{int(cut*100)}", f"Fit Result BDT > {cut:.2f}", 1600, 1000)
+    c.SetFillColor(R.kYellow)
+    c.GetPad(0).SetFillColor(0)
+
     xframe.Draw()
 
     legend = R.TLegend(0.20, 0.68, 0.40, 0.86)
     legend.SetTextSize(0.04)
     legend.AddEntry("Data", "Data", "p")
     legend.AddEntry("PDF", "Total Fit", "l")
-    legend.AddEntry("cb_model", "Signal (CB)", "l")
+    legend.AddEntry("signal", "Signal (Gauss)", "l")
     legend.AddEntry("Background", "Background", "l")
     legend.Draw()
-
     c.SaveAs(f"{out_dir}/fit_{fit_variable}_bdtcut_{int(cut*100):02d}.png")
+
     
 
 # --- fom-plot ---

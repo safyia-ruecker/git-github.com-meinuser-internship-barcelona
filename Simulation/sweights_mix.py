@@ -7,12 +7,11 @@ import os
 from apd import AnalysisData
 from ROOT import RooStats
 
-R.EnableImplicitMT()
 R.RooMsgService.instance().setGlobalKillBelow(R.RooFit.WARNING)
 R.RooMsgService.instance().setSilentMode(R.kTRUE)
 
 # --- Einstellungen ---
-cut = 0.98  #das hier ggf ändern mit cuts wo ich parameter definiert habe
+cut = 0.92  #das hier ggf ändern mit cuts wo ich parameter definiert habe
 out_dir = "Simulation/Plots_zerfall1_mix"
 mass = 2695
 mass_min, mass_max = mass - 40, mass + 40
@@ -45,7 +44,8 @@ n_R_cb   = cb["n_R"]
 bdt = joblib.load("Simulation/Plots_zerfall1_DDL/best_bdt.model")
 features = joblib.load("Simulation/Plots_zerfall1_DDL/selected_features.joblib")
 
-# #gemeinsame Daten DDL und DDD
+#beim 1.Mal die Daten hier neu laden
+# #gemeinsame Daten DDL und DDD Run 2
 # datasets = AnalysisData("charm", "hyperon_spectroscopy")
 # tree_name1 = "TupleOmegac2XiPiKPi_DDL/DecayTree"
 # tree_name2 = "TupleOmegac2XiPiKPi_DDD/DecayTree"
@@ -92,7 +92,8 @@ df_data = df_data[df_data["BDT"] > cut]
 print('BDT cut durchgeführt')
 
 # --- M_inv berechnen ---
-Xi_M = 1321.71
+Xi_M = 1321.71   
+K_M  = 493.677
 
 E_Xi = np.sqrt(df_data["Xi_PX"]**2 + df_data["Xi_PY"]**2 + df_data["Xi_PZ"]**2 + df_data["Xi_M"]**2)
 E_K  = np.sqrt(df_data["K_PX"]**2 + df_data["K_PY"]**2 + df_data["K_PZ"]**2 + df_data["K_M"]**2)
@@ -118,7 +119,9 @@ df_data["M_inv_2"] = M_inv_2 - df_data["Xi_M"] + Xi_M
 df_data["M_inv_g"] = df_data[["M_inv_1", "M_inv_2"]].max(axis=1)
 df_data["M_inv_k"] = df_data[["M_inv_1", "M_inv_2"]].min(axis=1)
 
-# optionaler teil mit invarianter masse Xi pi
+# optionaler teil mit invarianter masse Xi pi und K pi (Resonazen)
+
+#Xi Pi
 PX_XiPi1 = df_data["Xi_PX"] + df_data["pi_Omegac_1_PX"]
 PY_XiPi1 = df_data["Xi_PY"] + df_data["pi_Omegac_1_PY"]
 PZ_XiPi1 = df_data["Xi_PZ"] + df_data["pi_Omegac_1_PZ"]
@@ -136,8 +139,31 @@ M_XiPi2 = np.sqrt(E_XiPi2**2 - PX_XiPi2**2 - PY_XiPi2**2 - PZ_XiPi2**2)
 df_data["M_XiPi1"] = M_XiPi1 - df_data["Xi_M"] + Xi_M
 df_data["M_XiPi2"] = M_XiPi2 - df_data["Xi_M"] + Xi_M
 
+
 df_data["M_XiPi_g"] = df_data[["M_XiPi1", "M_XiPi2"]].max(axis=1)
 df_data["M_XiPi_k"] = df_data[["M_XiPi1", "M_XiPi2"]].min(axis=1)
+
+#K pi
+PX_KPi1 = df_data["K_PX"] + df_data["pi_Omegac_1_PX"]
+PY_KPi1 = df_data["K_PY"] + df_data["pi_Omegac_1_PY"]
+PZ_KPi1 = df_data["K_PZ"] + df_data["pi_Omegac_1_PZ"]
+
+PX_KPi2 = df_data["K_PX"] + df_data["pi_Omegac_2_PX"]
+PY_KPi2 = df_data["K_PY"] + df_data["pi_Omegac_2_PY"]
+PZ_KPi2 = df_data["K_PZ"] + df_data["pi_Omegac_2_PZ"]
+
+E_KPi1 = E_K + E_pi1
+E_KPi2 = E_K + E_pi2
+
+M_KPi1 = np.sqrt(E_KPi1**2 - PX_KPi1**2 - PY_KPi1**2 - PZ_KPi1**2)
+M_KPi2 = np.sqrt(E_KPi2**2 - PX_KPi2**2 - PY_KPi2**2 - PZ_KPi2**2)
+
+df_data["M_KPi1"] = M_KPi1 - df_data["K_M"] + K_M
+df_data["M_KPi2"] = M_KPi2 - df_data["K_M"] + K_M
+
+
+df_data["M_KPi_g"] = df_data[["M_KPi1", "M_KPi2"]].max(axis=1)
+df_data["M_KPi_k"] = df_data[["M_KPi1", "M_KPi2"]].min(axis=1)
 
 
 #------ fit Omegac_M mit gewähltem bdt cut ----------
@@ -220,7 +246,7 @@ def hists_weighted(particle, unit):
     data = df_data.loc[valid, particle]
     weights = df_data.loc[valid, "w_sig"]
 
-    bins = np.linspace(1930, 2570, 60)
+    bins = np.linspace(1930, 2570, 50)
 
     plt.figure()
     plt.hist(data, bins=bins, weights=weights, color='green', histtype='step')
@@ -236,7 +262,7 @@ def hists_weighted(particle, unit):
             plt.axvline(x=x, color='red', linestyle='--', linewidth=1)
 
     plt.tight_layout()
-    plt.savefig(f'{out_dir}/{particle}_sweighted_60b_{int(cut*100)}.png')
+    plt.savefig(f'{out_dir}/{particle}_sweighted_50b_{int(cut*100)}.png')
     plt.close()
 
 
@@ -245,13 +271,13 @@ hists_weighted('M_inv_g', '[MeV/$c^2$]')
 hists_weighted('M_inv_k', '[MeV/$c^2$]')
 
 
-#------ anstatt hist errorbar plotten -----
+#------ errorbar plotten -----
 def errorbar_weighted(particle, unit, bin_range, xlabel):
     valid = df_data["w_sig"].notna()
     data = df_data.loc[valid, particle]
     weights = df_data.loc[valid, "w_sig"]
 
-    bins = np.linspace(bin_range[0], bin_range[1], 60)
+    bins = np.linspace(bin_range[0], bin_range[1], 50)
     bin_centers = 0.5 * (bins[1:] + bins[:-1])
 
     hist, _ = np.histogram(data, bins=bins, weights=weights)
@@ -277,8 +303,14 @@ def errorbar_weighted(particle, unit, bin_range, xlabel):
     elif particle == "M_XiPi_k":
         for x in [1530]:
             plt.axvline(x=x, color='red', linestyle='--', linewidth=1)
+    elif particle == "M_KPi_k":
+        for x in [700, 892]:
+            plt.axvline(x=x, color='red', linestyle='--', linewidth=1)
+    elif particle == "M_KPi_g":
+        for x in [892]:
+            plt.axvline(x=x, color='red', linestyle='--', linewidth=1)
     plt.tight_layout()
-    plt.savefig(f'{out_dir}/{particle}_sweighted_errorbar_60b_{int(cut*100)}.png')
+    plt.savefig(f'{out_dir}/{particle}_sweighted_errorbar_50b_{int(cut*100)}.png')
     plt.close()
 
 
@@ -288,3 +320,7 @@ errorbar_weighted('M_inv_k', '[MeV/$c^2$]',(1930, 2570), rf'$m(\Xi^{{-}}\,\pi^{{
 #optional XiPi
 errorbar_weighted("M_XiPi_g", "[MeV/$c^2$]", (1450,1950), rf"$m(\Xi^- \pi^+)- m(\Xi^{{-}}) + 1321.71$ [MeV/$c^2$]")
 errorbar_weighted("M_XiPi_k", "[MeV/$c^2$]", (1450,1950), rf"$m(\Xi^- \pi^+)- m(\Xi^{{-}}) + 1321.71$ [MeV/$c^2$]")
+
+#optional KPi
+errorbar_weighted("M_KPi_g", "[MeV/$c^2$]", (600,1300), rf"$m(K^- \pi^+)- m(K^{{-}}) + 493.677$ [MeV/$c^2$]")
+errorbar_weighted("M_KPi_k", "[MeV/$c^2$]", (600,1300), rf"$m(K^- \pi^+)- m(K^{{-}}) + 493.677$ [MeV/$c^2$]")

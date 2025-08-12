@@ -1,6 +1,7 @@
 *.png
 *.pdf
 *.root
+*.joblib
 Plots_zerfall1
 Plots_zerfall2
 Plots_zerfall3
